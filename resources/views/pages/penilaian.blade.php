@@ -76,8 +76,14 @@ async function init() {
     kelas.forEach(k => { const o=document.createElement('option'); o.value=k.nama_kelas; o.textContent=k.nama_kelas; selK.appendChild(o); });
     if (USER.guru?.kelas_wali) selK.value = USER.guru.kelas_wali;
 
+    // Hanya tampilkan mapel yang diampu guru yang sedang login
+    const diampu = (USER.guru?.mata_pelajaran_diampu ?? '').trim().toLowerCase();
+    const mapelDiampu = mapel.filter(m => m.nama_mapel.trim().toLowerCase() === diampu);
+
     const selM = document.getElementById('filterMapel');
-    mapel.forEach(m => { const o=document.createElement('option'); o.value=m.id_mapel; o.textContent=m.nama_mapel; selM.appendChild(o); });
+    mapelDiampu.forEach(m => { const o=document.createElement('option'); o.value=m.id_mapel; o.textContent=m.nama_mapel; selM.appendChild(o); });
+    if (mapelDiampu.length === 1) selM.value = mapelDiampu[0].id_mapel;
+    if (!mapelDiampu.length) showToast('Mata pelajaran yang Anda ampu belum terdaftar. Hubungi admin.', 'error');
 }
 
 async function loadNilai() {

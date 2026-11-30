@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guru;
+use App\Models\MataPelajaran;
 use App\Models\Penilaian;
 use App\Models\Siswa;
 use Illuminate\Http\Request;
@@ -105,6 +107,16 @@ class PenilaianController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // Guru hanya boleh menginput nilai untuk mapel yang dia ampu
+        $guru  = Guru::find($request->id_guru);
+        $mapel = MataPelajaran::find($request->id_mapel);
+        $diampu = mb_strtolower(trim((string) $guru?->mata_pelajaran_diampu));
+        if (! $mapel || $diampu === '' || $diampu !== mb_strtolower(trim($mapel->nama_mapel))) {
+            return response()->json([
+                'message' => 'Anda hanya dapat menginput nilai untuk mata pelajaran yang Anda ampu.',
+            ], 403);
         }
 
         $saved = 0;
