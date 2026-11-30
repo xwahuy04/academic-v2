@@ -17,7 +17,7 @@
         </div>
         <div class="form-grp" style="min-width:200px">
             <label>Mata Pelajaran</label>
-            <input class="input" type="text" id="filterMapel" placeholder="e.g. Matematika">
+            <input class="input" type="text" id="filterMapel" readonly placeholder="Mapel yang Anda ampu">
         </div>
         <div class="form-grp">
             <label>Tanggal</label>
@@ -105,6 +105,7 @@ async function loadAbsensi() {
                        onclick="highlightRow(${s.id_siswa},'${st}')">
                     <input type="radio" name="st_${s.id_siswa}" value="${st}" style="opacity:0;position:absolute"
                         ${s.status === st ? 'checked' : ''}>
+                    <span class="st-txt"></span>
                 </label>
             </td>
             `).join('')}
@@ -116,35 +117,30 @@ async function loadAbsensi() {
     data.forEach(s => { if (s.status) styleLabel(s.id_siswa, s.status); });
 }
 
+// Sinkronkan radio (sumber data), tampilan label, dan teks huruf status.
+// Radio tidak pernah dihapus dari DOM, jadi :checked selalu akurat.
 function styleLabel(siswaId, status) {
-    const BG   = { Hadir:'var(--success)', Sakit:'var(--warning)', Izin:'var(--info)', Alfa:'var(--danger)' };
-    const TXT  = ['Hadir','Sakit','Izin','Alfa'];
-    TXT.forEach(st => {
+    const BG = { Hadir:'var(--success)', Sakit:'var(--warning)', Izin:'var(--info)', Alfa:'var(--danger)' };
+    ['Hadir','Sakit','Izin','Alfa'].forEach(st => {
         const lbl = document.getElementById(`lbl_${siswaId}_${st}`);
         if (!lbl) return;
-        if (st === status) {
-            lbl.style.background = BG[st]; lbl.style.borderColor = BG[st];
-            lbl.style.color = '#fff'; lbl.textContent = st[0];
-        } else {
-            lbl.style.background = ''; lbl.style.borderColor = 'var(--border)';
-            lbl.style.color = ''; lbl.textContent = '';
-            const inp = document.createElement('input'); inp.type='radio'; inp.name=`st_${siswaId}`; inp.value=st; inp.style.cssText='opacity:0;position:absolute';
-            lbl.appendChild(inp);
-        }
+        const on = st === status;
+        lbl.querySelector('input').checked = on;
+        lbl.querySelector('.st-txt').textContent = on ? st[0] : '';
+        lbl.style.background  = on ? BG[st] : '';
+        lbl.style.borderColor = on ? BG[st] : 'var(--border)';
+        lbl.style.color       = on ? '#fff' : '';
     });
 }
 
 function highlightRow(siswaId, status) {
-    setTimeout(() => {
-        document.querySelector(`input[name="st_${siswaId}"][value="${status}"]`).checked = true;
-        styleLabel(siswaId, status);
-    }, 0);
+    styleLabel(siswaId, status);
 }
 
 function setAll(status) {
     document.querySelectorAll('#tbodyAbsensi tr').forEach(row => {
-        const inp = row.querySelector(`input[value="${status}"]`);
-        if (inp) { inp.checked = true; const id = inp.name.replace('st_',''); styleLabel(parseInt(id), status); }
+        const inp = row.querySelector('input[type=radio]');
+        if (inp) styleLabel(parseInt(inp.name.replace('st_','')), status);
     });
 }
 
@@ -159,9 +155,9 @@ async function simpanAbsensi() {
     for (const row of rows) {
         const radio = row.querySelector('input[type=radio]');
         if (!radio) continue;
-        const siswaId = radio.name.replace('st_','');
-        const checked = row.querySelector(`input[name="st_${siswaId}"]:checked`);
+        const checked = row.querySelector('input[type=radio]:checked');
         if (!checked) { showToast('Semua siswa harus diisi statusnya.', 'error'); return; }
+        const siswaId = checked.name.replace('st_','');
         absensi.push({ id_siswa: parseInt(siswaId), status: checked.value, keterangan: document.getElementById('ket_'+siswaId)?.value || null });
     }
 
@@ -171,6 +167,9 @@ async function simpanAbsensi() {
 }
 
 loadKelas();
-if (USER.guru?.mata_pelajaran_diampu) document.getElementById('filterMapel').value = USER.guru.mata_pelajaran_diampu;
+// Mapel selalu mengikuti mapel yang diampu guru (tidak bisa diubah)
+const mapelDiampu = USER.guru?.mata_pelajaran_diampu ?? '';
+document.getElementById('filterMapel').value = mapelDiampu;
+if (!mapelDiampu) showToast('Mata pelajaran yang Anda ampu belum diatur. Hubungi admin.', 'error');
 </script>
 @endpush

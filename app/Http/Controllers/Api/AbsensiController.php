@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Absensi;
+use App\Models\Guru;
 use App\Models\Siswa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -54,6 +55,15 @@ class AbsensiController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        // Guru hanya boleh mengisi absensi untuk mapel yang dia ampu
+        $guru   = Guru::find($request->id_guru);
+        $diampu = mb_strtolower(trim((string) $guru?->mata_pelajaran_diampu));
+        if ($diampu === '' || $diampu !== mb_strtolower(trim($request->mata_pelajaran))) {
+            return response()->json([
+                'message' => 'Anda hanya dapat menginput absensi untuk mata pelajaran yang Anda ampu.',
+            ], 403);
         }
 
         $saved = 0;
